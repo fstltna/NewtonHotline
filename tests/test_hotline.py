@@ -60,12 +60,16 @@ def test_session():
     n.ret('hello caf\u00e9'); assert sent(n) == [(105, 3, [(101, b'hello caf\x8e')])]; assert n.v('sayLine')[sym('entryLine')][sym('text')] == ''
     n.v('sayLine')[sym('entryLine')][sym('text')] = '/me nods'; n.click('Send'); assert sent(n)[0][2] == [(109, b'\0\1'), (101, b'nods')]
     n.click('Send'); assert sent(n) == []
-    n.ret('/nick Zed'); assert sent(n)[0][::2] == (304, [(102, b'Zed'), (104, b'\x07\xd1')])
+    n.ret('/nick Zed'); assert sent(n)[0][::2] == (304, [(102, b'Zed'), (104, b'\x07\xd1')]); assert 'Zed' not in n.text()
+    n.feed(msg(301, (103, 7), (104, 1), (112, 0), (102, 'Zed'))); assert n.text().count('Zed') == 1 and '* You are now Zed' in n.text()
+    assert n.prefs[sym('netPrefs')][sym('nick')] == 'Zed'; n.run(9000); assert 'change your name' not in n.text()
+    n.ret('/nick No'); sent(n); n.feed(msg(301, (103, 7), (104, 1), (112, 0), (102, 'Zed'))); n.run(9000)     # refused
+    assert "* The server didn't change your name to No\n" in n.text() and 'now No' not in n.text() and n.v('gNick') == 'Zed'
     # people
     n.feed(msg(301, (103, 9), (104, 1), (112, 0), (102, 'al'))); assert '* al joined' in n.text() and 'Users: 3' in n.buttons()
     n.feed(msg(301, (103, 9), (104, 1), (112, 1), (102, 'al'))); n.feed(msg(301, (103, 9), (104, 1), (112, 3), (102, 'albert')))
     assert n.text().count('* al ') == 2 and '* al is now albert' in n.text()
-    n.click('Users: 3'); assert n.popup[0] == ['bob', 'Marisa', 'albert (admin) (away)'], n.popup[0]
+    n.click('Users: 3'); assert n.popup[0] == ['bob', 'Zed', 'albert (admin) (away)'], n.popup[0]
     n.feed(msg(302, (103, 1))); assert '* bob left' in n.text() and 'Users: 2' in n.buttons()
     n.pick('albert'); s = n.slips[-1]; assert 'Message to albert' in [k.get(sym('text')) for k in s[sym('kids')]]
     n.field(s, 'Say', 'psst'); n.click('Send', s); assert sent(n)[0][::2] == (108, [(103, b'\0\x09'), (113, b'\0\1'), (101, b'psst')])
@@ -162,6 +166,7 @@ def test_live():
     a.click('Users: 2'); a.pick('Robo'); s = a.slips[-1]; a.field(s, 'Say', 'just for you'); a.click('Send', s)
     a.run(50); b.wait(lambda: '[From Marisa] just for you' in b.text())
     b.ret('/nick Robot'); a.wait(lambda: '* Robo is now Robot' in a.text())
+    b.wait(lambda: '* You are now Robot' in b.text()); assert b.text().count('Robot') == 1
     a.run(240100); a.wait(lambda: 'reply 500 , 2 bytes' in a.v('gNetLog') or 'reply' in a.v('gNetLog')[-1])     # keep-alive is answered
     if PICS: a.shot(PICS + '/live.png')
     b.click('Disconnect'); b.sock.close(); b.sock = None; a.wait(lambda: '* Robot left' in a.text()); ok(a); ok(b)

@@ -16,7 +16,7 @@
 // =====================================================================
 
 // Version shown in About. Bumped with every change; see CHANGELOG.md.
-DefConst('kHlVersion, "1.0.0");
+DefConst('kHlVersion, "1.0.1");
 
 DefConst('kHlTitle, "NewtonHotline");
 DefConst('kHlFrameStyle, {penSize: 2, penPattern: vfBlack, fillPattern: vfWhite});
@@ -600,14 +600,31 @@ DefConst('kHlBase, {
         // the server sends our own line back to us, so it isn't shown here
     end,
 
+    // Ask for another name.  A server can refuse without a word, so nothing
+    // changes here until it announces the new name (see NetUserChanged).
     SetNick: func(name)
     begin
         name := :Cut(name, 31);
         if StrLen(name) = 0 then return nil;
-        self.gNick := name;
-        self.gNetPrefs.nick := name;
+        self.gWantNick := {name: name};          // a new frame for each request
         :NetSend(304, [102, name, 104, self.gIcon]);
-        :Say("* You are now" && name);
+        AddDelayedSend(self, 'NickTimeout, [self.gWantNick], 8000);
+    end,
+
+    NickConfirmed: func()
+    begin
+        self.gNick := self.gWantNick.name;
+        self.gWantNick := nil;
+        self.gNetPrefs.nick := self.gNick;
+        :SavePrefs();
+        :Say("* You are now" && self.gNick);
+    end,
+
+    NickTimeout: func(want)
+    begin
+        if want <> self.gWantNick then return nil;
+        self.gWantNick := nil;
+        :Say("* The server didn't change your name to" && want.name);
     end,
 
     SendMessage: func()
@@ -968,6 +985,7 @@ DefConst('kHlBase, {
         self.gLoginId := nil;
         self.gListId := nil;
         self.gQuietId := nil;
+        self.gWantNick := nil;
         self.gPartLeft := 0;
         self.gScroll := 0;
         self.gUnseen := nil;
@@ -1182,6 +1200,7 @@ DefConst('kHlBase, {
         self.gNetOut := nil;
         self.gNetPass := nil;
         self.gLoggedIn := nil;
+        self.gWantNick := nil;
         self.gUsers := nil;
         self.gInBuf := nil;
         self.gBody := nil;
@@ -1671,6 +1690,9 @@ DefConst('kHlBase, {
         begin
             old := self.gUsers[i].name;
             self.gUsers[i] := {id: id, flags: flags, name: name};
+            // our own change comes back to us like anyone else's
+            if self.gWantNick and StrEqual(self.gWantNick.name, name) then
+                return :NickConfirmed();
             if not StrEqual(old, name) and not self.gJoinsOff then
                 :Say("*" && old && "is now" && name);
             return nil;
