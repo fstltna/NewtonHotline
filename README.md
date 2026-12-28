@@ -1,6 +1,6 @@
 # NewtonHotline
 
-Version 1.0.1. See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
+Version 1.0.2. See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
 
 A chat-only Hotline client for the MessagePad 2000/2100 (Newton OS 2.1). It's built the same way as NewtonGo and NewtonGammon and connects through Newton Internet Enabler (1.1 or 2.0).
 
@@ -42,6 +42,7 @@ More:
 - The scroll arrows look back through the last 200 messages. While you're looking back, the title says **New messages below** when something arrives.
 - `/me waves` sends an action, and `/nick NewName` changes your nickname. Some servers don't let guests do that, and a line tells you if nothing changed.
 - **Servers** in the Connect slip lists the servers you've joined, by the name each one gives itself. **Forget** removes the one filled in.
+- Turning the screen keeps the chat, the connection and the line you were writing.
 - **i > Prefs** has switches for the private message sound and the joining and leaving lines, and the connection log.
 
 ## Good to know
@@ -96,9 +97,9 @@ The tests run the program in a simulated Newton. They cover login and refused lo
 
 The live test logs two simulated Newtons in to a real server and has them talk to each other. It expects an otherwise empty server with an agreement and guest login. It passes against [Mobius](https://github.com/jhalter/mobius) (source of 27 December 2026).
 
-In Einstein, on a live Mobius server: connecting as a guest and sending chat.
+In Einstein, on a live Mobius server: connecting as a guest, sending chat, private messages, a refused `/nick`, and scrolling back.
 
-**Not tested yet:** a real Newton, building in NTK, servers other than Mobius, and in Einstein: private messages, scrolling back, turning the screen and long connections.
+**Not tested yet:** a real Newton, building in NTK, servers other than Mobius, and in Einstein: turning the screen while connected (it hung in 1.0.1) and long connections.
 
 ## For anyone reading the source
 

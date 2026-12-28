@@ -3,6 +3,13 @@
 The version is set in `NewtonHotline.ns` (`kHlVersion`) and shown in the About slip.
 When you build a release, set the same number in NTK's Project Settings.
 
+## 1.0.2 (2026-12-28)
+
+- Fixed a hang when turning the screen while connected. The app no longer
+  closes and reopens: the chat, the connection, open slips and the line being
+  written all stay.
+- Confirmed in Einstein: private messages, a refused `/nick`, and scrolling back.
+
 ## 1.0.1 (2026-12-28)
 
 - `/nick` waits for the server to confirm the new name. Before, it said the

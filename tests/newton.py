@@ -36,7 +36,7 @@ class Newton:
             return g
         view = F(viewsetupformscript=sv, viewsetupdonescript=sv, viewquitscript=sv, dirty=quiet(lambda v: s.dirtied.append(v)),
                  show=quiet(lambda v: v.__setitem__(sym('hidden'), None)), hide=quiet(lambda v: v.__setitem__(sym('hidden'), True)),
-                 globalbox=s.gbox, localbox=s.lbox, open=s.open, close=s.close, drawshape=s.draw)
+                 globalbox=s.gbox, localbox=s.lbox, open=s.open, close=s.close, syncview=lambda v: s.ip.send(v, 'viewSetupFormScript', []), redochildren=s.kids, drawshape=s.draw)
         s.view = view
         for n in ('protoStaticText protoTextButton protoCloseBox protoInfoButton protoFloatNGo protoCheckBox '
                   'protoLabelInputLine').split():
@@ -107,16 +107,25 @@ class Newton:
     def open(s, v):
         ip = s.ip
         ip.send(v, 'viewSetupFormScript', [])
-        kids = []
+        s.kids(v); v[sym('isopen')] = True
+        if v is not s.base: s.slips.append(v)
+        ip.send(v, 'viewSetupDoneScript', [])
+    def kids(s, v):
+        ip = s.ip; kids = []
         for t in ip.get(v, sym('stepChildren')) or []:
             k = s.make(t, v); kids.append(k)
             _, pr = ip.lookup(k, sym('label'), False)
             if pr: k[sym('entryLine')] = F(text=''); k[sym('entryLine')][PA] = k
             ip.send(k, 'viewSetupFormScript', []); ip.send(k, 'viewSetupChildrenScript', [], True); ip.send(k, 'viewSetupDoneScript', [])
-        v[sym('kids')] = kids; v[sym('isopen')] = True
-        if v is not s.base: s.slips.append(v)
-        ip.send(v, 'viewSetupDoneScript', [])
+        v[sym('kids')] = kids
+    def turn(s, w, h):
+        """rotate, as the ROM's FixupDisplay does; nothing may close or touch the network"""
+        s.w, s.h = w, h; s.turning = True
+        for v in [s.base] + s.slips: assert s.ip.lookup(v, sym('ReorientToScreen'), False)[1]; s.ip.send(v, 'ReorientToScreen', [])
+        s.turning = False; s.run(100)
+    turning = False
     def close(s, v):
+        assert not s.turning, 'closed while the screen was turning'
         s.ip.send(v, 'viewQuitScript', [])
         v[sym('isopen')] = None
         if v in s.slips: s.slips.remove(v)

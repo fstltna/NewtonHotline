@@ -16,7 +16,7 @@
 // =====================================================================
 
 // Version shown in About. Bumped with every change; see CHANGELOG.md.
-DefConst('kHlVersion, "1.0.1");
+DefConst('kHlVersion, "1.0.2");
 
 DefConst('kHlTitle, "NewtonHotline");
 DefConst('kHlFrameStyle, {penSize: 2, penPattern: vfBlack, fillPattern: vfWhite});
@@ -233,8 +233,12 @@ DefConst('kHlTCP, 1);                 // NIE 'itsv' transport: TCP=1, UDP=2
 DefConst('kHlEventDisconnect, 2);     // endpoint event codes (Transport.h)
 DefConst('kHlEventRelease, 3);
 
+// A slip stays open when the screen is turned, and is centred again
+DefConst('kHlTurnSlip, func() :SyncView());
+
 DefConst('kHlPrefsSlip, {
     _proto: protoFloatNGo,
+    ReorientToScreen: kHlTurnSlip,
     viewJustify: vjParentCenterH + vjParentCenterV,
     viewBounds: {left: 0, top: 0, right: 230, bottom: 104},
     viewQuitScript: func()
@@ -292,6 +296,7 @@ DefConst('kHlField, {
 
 DefConst('kHlLoginSlip, {
     _proto: protoFloatNGo,
+    ReorientToScreen: kHlTurnSlip,
     viewJustify: vjParentCenterH + vjParentCenterV,
     viewBounds: {left: 0, top: 0, right: 236, bottom: 202},
     viewQuitScript: func()
@@ -329,6 +334,7 @@ DefConst('kHlLoginSlip, {
 
 DefConst('kHlMessageSlip, {
     _proto: protoFloatNGo,
+    ReorientToScreen: kHlTurnSlip,
     viewJustify: vjParentCenterH + vjParentCenterV,
     viewBounds: {left: 0, top: 0, right: 270, bottom: 78},
     viewQuitScript: func()
@@ -355,6 +361,7 @@ DefConst('kHlMessageSlip, {
 // disconnects.
 DefConst('kHlAgreeSlip, {
     _proto: protoFloatNGo,
+    ReorientToScreen: kHlTurnSlip,
     viewJustify: vjParentCenterH + vjParentCenterV,
     viewBounds: {left: 0, top: 0, right: 230, bottom: 240},
     viewQuitScript: func()
@@ -399,7 +406,6 @@ DefConst('kHlBase, {
     viewFormat: vfFillWhite + vfFrameBlack + vfPen(2),
     viewJustify: 0,
     viewBounds: {left: 0, top: 0, right: 240, bottom: 320},
-    ReorientToScreen: ROM_DefRotateFunc,
 
     stepChildren: [kHlStatusTemplate, kHlLogTemplate, kHlSayLine, kHlSendButton,
                    kHlInfoButton, kHlUsersButton, kHlNetButton, kHlCloseBox],
@@ -425,6 +431,22 @@ DefConst('kHlBase, {
     // Newton skip its first full drawing, so that waits until just afterwards.
     viewSetupDoneScript: func()
     begin
+        AddDelayedSend(self, 'FirstPaint, [], 50);
+        nil;
+    end,
+
+    // The screen has been turned.  The usual ROM_DefRotateFunc closes the
+    // application and opens it again; that would end the connection, and
+    // doing so in the middle of a rotation hangs the Newton.  So we stay
+    // open, take the new size, and make the child views again.
+    ReorientToScreen: func()
+    begin
+        local txt := "";
+        if self.sayLine then txt := Clone(self.sayLine.entryLine.text);
+        :SyncView();                                 // runs viewSetupFormScript
+        :RedoChildren();
+        if self.sayLine and txt and StrLen(txt) > 0 then
+            SetValue(self.sayLine.entryLine, 'text, txt);
         AddDelayedSend(self, 'FirstPaint, [], 50);
         nil;
     end,

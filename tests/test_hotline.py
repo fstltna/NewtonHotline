@@ -111,6 +111,20 @@ def test_agreement():
         n.click(how, s); n.run(100); assert (n.v('gNetState') is not None) == (how == 'Agree') and not n.slips; ok(n)
     n = Newton(); login(n); n.feed(msg(109, (154, 1))); n.run(100); assert not n.slips; ok(n)
 
+def test_turn():
+    """Turning the screen keeps the chat, the connection, the line being written and any slip."""
+    n = Newton(); login(n)
+    for i in range(3): n.feed(msg(106, (101, 'bob:  ' + 'a fairly long line of chat number %d ' % i * 4)))
+    before = n.text(); n.v('sayLine')[sym('entryLine')][sym('text')] = 'half a li'
+    n.feed(msg(109, (101, 'Be nice'))); n.run(100)
+    for w, h in ((434, 320), (320, 434), (480, 274)):
+        n.turn(w, h); assert n.v('gNetState') == sym('connected') and n.status() == 'Test Server' and 'Users: 2' in n.buttons() and 'Disconnect' in n.buttons()
+        assert n.v('sayLine')[sym('entryLine')][sym('text')] == 'half a li' and len(n.slips) == 1
+        assert n.gbox(n.v('logView'))[sym('right')] == w - 6 and (n.text() == before) == (w == 320) and n.text().replace('\n ', '').split() == before.replace('\n ', '').split()
+    if PICS: n.shot(PICS + '/turned.png')
+    n.feed(msg(106, (101, 'bob:  after'))); assert 'bob: after' in n.text(); n.click('Agree', n.slips[-1]); n.click('Send'); assert sent(n)[0][2] == [(101, b'half a li')]
+    n.click('Disconnect'); n.turn(320, 434); assert 'bob: after' in n.text() and 'Tap Connect' in n.status(); assert not n.alerts; ok(n)
+
 def test_big():
     """Long messages are read to the end, kept in part, and what follows is understood."""
     for size in (1000, 1024, 1025, 8186, 8192, 8193, 40000, 70000):
@@ -173,6 +187,6 @@ def test_live():
     c = Newton(); c.live = tuple(LIVE); dial(c, login='admin', pw='wrong'); c.wait(lambda: c.alerts); assert 'refused the login' in c.alerts[0]; print('live:', c.alerts[0]); ok(c)
     print('live server test passed:', a.status())
 
-for t in (test_session, test_account, test_agreement, test_big, test_failures, test_garbage, test_wrap): t(); print(t.__name__, 'ok')
+for t in (test_session, test_account, test_agreement, test_turn, test_big, test_failures, test_garbage, test_wrap): t(); print(t.__name__, 'ok')
 if LIVE: test_live()
 print('all tests passed')
