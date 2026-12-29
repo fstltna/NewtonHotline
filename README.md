@@ -97,9 +97,9 @@ The tests run the program in a simulated Newton. They cover login and refused lo
 
 The live test logs two simulated Newtons in to a real server and has them talk to each other. It expects an otherwise empty server with an agreement and guest login. It passes against [Mobius](https://github.com/jhalter/mobius) (source of 27 December 2026).
 
-In Einstein, on a live Mobius server: connecting as a guest, sending chat, private messages, a refused `/nick`, scrolling back, turning the screen both ways while connected, and disconnecting.
+In Einstein, on a live Mobius server: connecting as a guest, sending chat, private messages, a refused `/nick`, scrolling back, turning the screen both ways while connected, disconnecting, and staying connected for over 10 minutes without typing.
 
-**Not tested yet:** a real Newton, building in NTK, servers other than Mobius, and long connections.
+**Not tested yet:** a real Newton, building in NTK, and servers other than Mobius.
 
 ## For anyone reading the source
 
