@@ -1,6 +1,6 @@
 # NewtonHotline
 
-Version 1.0.2. See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
+Version 1.0.3. See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
 
 A chat-only Hotline client for the MessagePad 2000/2100 (Newton OS 2.1). It's built the same way as NewtonGo and NewtonGammon and connects through Newton Internet Enabler (1.1 or 2.0).
 

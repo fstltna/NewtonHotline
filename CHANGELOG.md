@@ -3,6 +3,11 @@
 The version is set in `NewtonHotline.ns` (`kHlVersion`) and shown in the About slip.
 When you build a release, set the same number in NTK's Project Settings.
 
+## 1.0.3 (2026-12-28)
+
+- Turning the screen: the app now lays itself out just after the rotation
+  instead of during it, because 1.0.2 could still lock up in Einstein.
+
 ## 1.0.2 (2026-12-28)
 
 - Fixed a hang when turning the screen while connected. The app no longer

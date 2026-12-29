@@ -16,7 +16,7 @@
 // =====================================================================
 
 // Version shown in About. Bumped with every change; see CHANGELOG.md.
-DefConst('kHlVersion, "1.0.2");
+DefConst('kHlVersion, "1.0.3");
 
 DefConst('kHlTitle, "NewtonHotline");
 DefConst('kHlFrameStyle, {penSize: 2, penPattern: vfBlack, fillPattern: vfWhite});
@@ -234,7 +234,7 @@ DefConst('kHlEventDisconnect, 2);     // endpoint event codes (Transport.h)
 DefConst('kHlEventRelease, 3);
 
 // A slip stays open when the screen is turned, and is centred again
-DefConst('kHlTurnSlip, func() :SyncView());
+DefConst('kHlTurnSlip, func() AddDelayedSend(self, 'SyncView, [], 500));
 
 DefConst('kHlPrefsSlip, {
     _proto: protoFloatNGo,
@@ -435,13 +435,21 @@ DefConst('kHlBase, {
         nil;
     end,
 
-    // The screen has been turned.  The usual ROM_DefRotateFunc closes the
-    // application and opens it again; that would end the connection, and
-    // doing so in the middle of a rotation hangs the Newton.  So we stay
-    // open, take the new size, and make the child views again.
+    // The screen is being turned.  The usual ROM_DefRotateFunc closes the
+    // application and opens it again, which would end the connection, so we
+    // stay open.  The system has locked the screen and is still busy with
+    // the other applications now: only make a note, and do the work after.
     ReorientToScreen: func()
     begin
+        AddDelayedSend(self, 'Turned, [], 300);
+        nil;
+    end,
+
+    // take the new size, and make the child views again
+    Turned: func()
+    begin
         local txt := "";
+        if not self.statusView then return nil;      // closed meanwhile
         if self.sayLine then txt := Clone(self.sayLine.entryLine.text);
         :SyncView();                                 // runs viewSetupFormScript
         :RedoChildren();
